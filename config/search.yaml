@@ -8,13 +8,15 @@ areas:
   almeria_city:
     label: Almería ciudad
     municipalities: [Almería]   # includes Centro, Zapillo, Nueva Andalucía, Ciudad Jardín, El Toyo, Retamar
+  # Nothing farther from work than Cabo de Gata (see commute.max_km). El Ejido/Almerimar,
+  # Carboneras, Mojácar and Vera sit entirely past that, so they aren't searched at all.
   west_coast:
-    label: Poniente
-    municipalities: [Roquetas de Mar, El Ejido]   # Aguadulce (Roquetas), Almerimar (El Ejido)
-    neighbourhoods: [Aguadulce, Almerimar]
+    label: Roquetas / Aguadulce
+    municipalities: [Roquetas de Mar]   # includes Aguadulce
+    neighbourhoods: [Aguadulce]
   east_coast:
-    label: Levante / Cabo de Gata
-    municipalities: [Níjar, Carboneras, Mojácar, Vera]
+    label: Cabo de Gata / Níjar
+    municipalities: [Níjar]
 
 # Must-haves (confirmed): a flat needs a lift OR A/C; a house needs A/C.
 must_have:
@@ -56,5 +58,6 @@ ranking:
 commute:
   address: null          # set via the COMMUTE_ADDRESS env var / GitHub secret (kept out of the public repo)
   mode: driving-car
+  max_km: 32             # straight line from work; keeps Cabo de Gata, drops El Ejido (32-36 km) and beyond
 
 stale_after_days: 3      # mark a listing "gone" after this many days unseen

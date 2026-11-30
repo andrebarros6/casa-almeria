@@ -24,7 +24,7 @@ def test_spec_loads_with_expected_criteria(spec: SearchSpec) -> None:
         ("Almería", "almeria_city"),
         ("ALMERIA", "almeria_city"),
         ("Roquetas de Mar", "west_coast"),
-        ("Mojacar", "east_coast"),
+        ("Mojacar", None),  # past the distance limit: not searched
         ("Níjar", "east_coast"),
         ("Granada", None),
     ],

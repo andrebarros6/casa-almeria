@@ -13,6 +13,7 @@ from scraper.config import SearchSpec
 REASON_KEYS = (
     ("short-term", "short_term"),
     ("price", "price"),
+    ("too far", "far"),
     ("must-have", "must_have"),
     ("room share", "room_share"),
     ("bedrooms", "bedrooms"),
@@ -47,6 +48,7 @@ def build_summary(
             "excludes": ["short_term", "room_share"],
             # Work location for "min a pé". Private: lives only in Supabase, behind login.
             "commute": {"lat": commute[0], "lng": commute[1]} if commute else None,
+            "max_km": spec.commute.max_km,
         },
         "counts": {
             "seen": len(reasons),

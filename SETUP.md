@@ -37,7 +37,7 @@ Check progress any time with:
 8. Create a **new Gmail account** just for this.
 9. Turn on **2-Step Verification** (myaccount.google.com → Security).
 10. Create an **app password** (myaccount.google.com/apppasswords) and put it in `.env` with the address: `ALERTS_EMAIL=` and `ALERTS_APP_PASSWORD=`.
-11. Signed in with that Gmail, save searches with **daily email alerts** on **Idealista**, **yaencontre** and **Milanuncios**: long-term rental, ≤ €1,000, 2+ bedrooms, for Almería capital, Roquetas de Mar (Aguadulce), El Ejido (Almerimar), Níjar, Carboneras, Mojácar and Vera.
+11. Signed in with that Gmail, save searches with **daily email alerts** on **Idealista**, **yaencontre** and **Milanuncios**: long-term rental, ≤ €1,000, 2+ bedrooms, for Almería capital, Roquetas de Mar (Aguadulce) and Níjar (Cabo de Gata).
 
 ➜ After the first alert emails arrive, **Claude** tunes the email parsers against them.
 

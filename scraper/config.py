@@ -27,6 +27,8 @@ class MustHave(BaseModel):
 class Commute(BaseModel):
     address: str | None = None
     mode: str = "driving-car"
+    # Drop listings farther than this from work (straight line). None = no limit.
+    max_km: float | None = None
 
 
 class SearchSpec(BaseModel):

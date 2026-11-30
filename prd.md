@@ -24,7 +24,8 @@ Find and sign a suitable long-term rental faster and with less daily effort, and
 
 ### Must (v1.1, agreed 2026-11-26)
 - **"A procurar" line** at the top of the page: the fixed search criteria in plain words, plus an ⓘ showing how many listings each rule discarded on the latest run. The scraper saves the criteria and counts to Supabase, so the page always matches what was actually searched.
-- **Chip row:** always-visible one-tap filters (≤900 €, 3+ quartos, mobilado, terraço, garagem, animais, ar cond., Almería / Poniente / Levante). The "Filtros" sheet keeps the rest.
+- **Chip row:** always-visible one-tap filters (≤900 €, 3+ quartos, mobilado, terraço, garagem, animais, ar cond., Almería / Roquetas / Cabo de Gata). The "Filtros" sheet keeps the rest.
+- **Distance limit (v1.3):** nothing farther from work than Cabo de Gata (32 km in a straight line, `commute.max_km`). El Ejido/Almerimar, Carboneras, Mojácar and Vera are no longer searched. Telegram shows walking minutes to work on each new flat (km when over 45 min).
 - **Stronger dedupe:** same bedrooms, price ±3% and m² ±5%, plus *either* pins within 150 m *or* descriptions ≥90% identical. Portals geocode the same flat up to km apart, and agencies reuse template text for different flats. Whole cards merge, ❤️/notes move to the surviving card, and the map uses the median pin of a card's listings.
 
 ### Must (v1.2, agreed 2026-11-26): lead tracker

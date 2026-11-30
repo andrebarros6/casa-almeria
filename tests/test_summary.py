@@ -25,19 +25,30 @@ def test_build_summary(spec: SearchSpec) -> None:
         "price 1100 > 1000",
         "short-term: 'verano'",
         "short-term: portal flag",
+        "too far: 35 km > 32",
         "??",
     ]
     s = build_summary(spec, reasons, now)
     assert s["criteria"]["max_price_eur"] == 1000
     assert s["criteria"]["min_bedrooms"] == 2
-    assert s["criteria"]["areas"] == ["Almería ciudad", "Poniente", "Levante / Cabo de Gata"]
+    assert s["criteria"]["areas"] == [
+        "Almería ciudad",
+        "Roquetas / Aguadulce",
+        "Cabo de Gata / Níjar",
+    ]
     assert s["criteria"]["must_have"] == "elevator_or_ac"
+    assert s["criteria"]["max_km"] == 32
     assert s["counts"] == {
-        "seen": 6,
+        "seen": 7,
         "matching": 2,
-        "discarded": {"short_term": 2, "price": 1, "other": 1},
+        "discarded": {"short_term": 2, "price": 1, "far": 1, "other": 1},
     }
-    assert list(s["counts"]["discarded"]) == ["short_term", "price", "other"]  # display order
+    assert list(s["counts"]["discarded"]) == [
+        "short_term",
+        "price",
+        "far",
+        "other",
+    ]  # display order
     assert s["updated_at"] == now.isoformat()
 
 

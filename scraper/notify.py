@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from scraper.geo import Point, distance_km, point_of, walk_minutes
 from scraper.models import Lead, Listing
 from scraper.pipeline import RunOutcome
 from scraper.store import SourceRun, Store
@@ -79,13 +80,30 @@ def place(listing: Listing) -> str:
     return f"{hood}, {town}" if hood and town and hood != town else hood or town
 
 
-def caption(listing: Listing) -> str:
+WALKABLE_MIN = 45  # past this, walking isn't the real commute: show km instead
+
+
+def commute_text(listing: Listing, work: Point | None) -> str:
+    """'🚶 12 min a pé do trabalho', or '🚗 25 km do trabalho' when it's too far to walk."""
+    here = point_of(listing.lat, listing.lng)
+    if work is None or here is None:
+        return ""
+    minutes = walk_minutes(work, here)
+    if minutes <= WALKABLE_MIN:
+        return f"🚶 {minutes} min a pé do trabalho"
+    return f"🚗 {distance_km(work, here):.0f} km do trabalho"
+
+
+def caption(listing: Listing, work: Point | None = None) -> str:
     """One new flat, as you'd text it: price first, then the catch, then where."""
     lines = [f"<b>{_e(facts(listing))}</b>"]
     catch = catch_line(listing)
     if catch:
         lines.append(_e(catch))
     lines.append(_e(place(listing)))
+    commute = commute_text(listing, work)
+    if commute:
+        lines.append(commute)
     chips = [FEATURE_LABELS[f] for f in FEATURE_LABELS if f in listing.features]
     if chips:
         lines.append(_e(" · ".join(chips)))
@@ -160,6 +178,7 @@ class Digest:
     warnings: list[SourceRun] = field(default_factory=list)
     nudges: list[str] = field(default_factory=list)
     page_url: str | None = None
+    work: Point | None = None  # commute point, for "min a pé" on each flat
 
     def is_empty(self) -> bool:
         return not (self.new or self.drops or self.warnings or self.nudges)
@@ -199,6 +218,7 @@ def build_digest(
     store: Store,
     page_url: str | None = None,
     nudges: Sequence[str] = (),
+    work: Point | None = None,
 ) -> Digest:
     new = truly_new([item for o in outcomes for item in o.new_matches])
     drops = []
@@ -212,6 +232,7 @@ def build_digest(
         warnings=failing_sources(store, outcomes),
         nudges=list(nudges),
         page_url=page_url,
+        work=work,
     )
 
 
@@ -251,7 +272,7 @@ class Telegram:
             self._text(summary)
             sent += 1
         for listing in digest.new[:MAX_PHOTO_MESSAGES]:
-            text = caption(listing)
+            text = caption(listing, digest.work)
             try:
                 if listing.photos:
                     try:
@@ -291,6 +312,7 @@ def notify(
     telegram: Telegram | None,
     include_nudges: bool = False,
     now: datetime | None = None,
+    work: Point | None = None,
 ) -> int:
     if telegram is None:
         log.info("Telegram not configured; skipping digest")
@@ -299,7 +321,7 @@ def notify(
     if include_nudges:  # once a day, from the cloud run only, so they don't arrive twice
         moment = now or datetime.now(MADRID)
         nudges = build_nudges(store.leads_with_listings(["contactado", "visita"]), moment)
-    digest = build_digest(outcomes, store, os.environ.get("PAGE_URL"), nudges)
+    digest = build_digest(outcomes, store, os.environ.get("PAGE_URL"), nudges, work)
     if digest.is_empty():
         return 0
     try:

@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from scraper.config import SearchSpec
 from scraper.dedupe import assign_group
 from scraper.filters import rejection_reason
+from scraper.geo import Point
 from scraper.http import SourceBlocked
 from scraper.models import Listing, PricePoint
 from scraper.sources.base import Source
@@ -26,7 +27,9 @@ class RunOutcome:
     price_drops: list[Listing] = field(default_factory=list)
 
 
-def _update_known(listing: Listing, price: int, now: datetime, spec: SearchSpec) -> bool:
+def _update_known(
+    listing: Listing, price: int, now: datetime, spec: SearchSpec, work: Point | None = None
+) -> bool:
     """Refresh a known listing from its search card. Returns True if the price dropped."""
     dropped = False
     if listing.price_eur != price:
@@ -34,7 +37,7 @@ def _update_known(listing: Listing, price: int, now: datetime, spec: SearchSpec)
         listing.price_history.append(PricePoint(at=now, price_eur=price))
         listing.price_eur = price
     # Re-filter every run, so config changes apply to listings already stored.
-    listing.rejected_reason = rejection_reason(listing, spec)
+    listing.rejected_reason = rejection_reason(listing, spec, work)
     listing.gone = False
     listing.last_seen = now
     return dropped
@@ -46,6 +49,7 @@ def run_source(
     store: Store,
     now: datetime | None = None,
     max_details: int = MAX_DETAILS_PER_RUN,
+    work: Point | None = None,
 ) -> RunOutcome:
     now = now or datetime.now(UTC)
     outcome = RunOutcome(run=SourceRun(source=source.name, started_at=now))
@@ -69,7 +73,7 @@ def run_source(
             known = existing.get(stub.id)
             if known is not None:
                 was_rejected = known.rejected_reason is not None
-                dropped = _update_known(known, stub.price_eur, now, spec)
+                dropped = _update_known(known, stub.price_eur, now, spec, work)
                 if dropped and not was_rejected and known.rejected_reason is None:
                     outcome.price_drops.append(known)
                 if was_rejected and known.rejected_reason is None:
@@ -94,7 +98,7 @@ def run_source(
 
             listing.first_seen = listing.last_seen = now
             listing.price_history = [PricePoint(at=now, price_eur=listing.price_eur)]
-            listing.rejected_reason = rejection_reason(listing, spec)
+            listing.rejected_reason = rejection_reason(listing, spec, work)
             run.new += 1
             if listing.rejected_reason is None:
                 listing.group_id = assign_group(listing, candidates)
@@ -111,3 +115,20 @@ def run_source(
     run.finished_at = datetime.now(UTC)
     store.record_run(run)
     return outcome
+
+
+def refilter(store: Store, spec: SearchSpec, work: Point | None = None) -> list[Listing]:
+    """Apply today's rules to every stored listing, including ones no source saw this run.
+
+    Only tightens: a listing the rules now reject is hidden at once. One that would pass
+    again is left for its own source to bring back (and announce) on its next run.
+    """
+    changed = []
+    for listing in store.active_listings():  # active = not gone and currently matching
+        reason = rejection_reason(listing, spec, work)
+        if reason is not None:
+            listing.rejected_reason = reason
+            changed.append(listing)
+    if changed:
+        store.upsert(changed)
+    return changed

@@ -311,6 +311,12 @@ describe("search summary text", () => {
       "arrendamento longo · até 1000 € · 2+ quartos · new_rule · Almería ciudad",
     );
     expect(discardLines(summary)).toEqual(["1 quartos partilhados", "1 mystery"]);
+    const limited = { ...summary, criteria: { ...summary.criteria, excludes: [], max_km: 32 } };
+    expect(criteriaLine(limited)).toBe(
+      "arrendamento longo · até 1000 € · 2+ quartos · ar cond. (e elevador acima do 1.º andar) · Almería ciudad · até 32 km do trabalho",
+    );
+    const far = { ...summary, counts: { ...summary.counts, discarded: { far: 62, price: 74 } } };
+    expect(discardLines(far)).toEqual(["74 acima do preço", "62 longe do trabalho"]);
     const unordered = { ...summary, counts: { ...summary.counts, discarded: { price: 74, bedrooms: 89, short_term: 460 } } };
     expect(discardLines(unordered)).toEqual([
       "460 temporada ou curso escolar",

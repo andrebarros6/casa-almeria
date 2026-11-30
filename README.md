@@ -53,7 +53,7 @@ These portals block automated browsing, so we read their saved-search alert emai
 1. Create a **new Gmail account** used only for this.
 2. Turn on **2-Step Verification**: myaccount.google.com → Security.
 3. Create an **app password**: myaccount.google.com/apppasswords → name it "almeria". Copy the 16 characters.
-4. While logged in with the new Gmail, save a search with **daily email alerts** on each portal: long-term rental, ≤ €1,000, 2+ bedrooms, for each area (Almería city, Roquetas/Aguadulce, El Ejido/Almerimar, Níjar, Carboneras, Mojácar, Vera).
+4. While logged in with the new Gmail, save a search with **daily email alerts** on each portal: long-term rental, ≤ €1,000, 2+ bedrooms, for each area (Almería city, Roquetas/Aguadulce, Níjar/Cabo de Gata). Listings more than `commute.max_km` (32 km) from work are dropped anyway.
 5. Add to `.env` and to the GitHub secrets:
    ```
    ALERTS_EMAIL=the-new-address@gmail.com

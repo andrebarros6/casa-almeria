@@ -207,7 +207,11 @@ def test_cli_uses_supabase_when_configured(monkeypatch: pytest.MonkeyPatch) -> N
     sent: list[tuple[int, bool]] = []
 
     def fake_notify(
-        outcomes: list[object], store: object, telegram: object, include_nudges: bool = False
+        outcomes: list[object],
+        store: object,
+        telegram: object,
+        include_nudges: bool = False,
+        work: object = None,
     ) -> int:
         sent.append((len(outcomes), include_nudges))
         return 0

@@ -112,7 +112,10 @@ def test_source_search_stops_when_pages_repeat_or_empty(spec: SearchSpec) -> Non
     source = EnalquilerSource(fetcher)  # type: ignore[arg-type]
     stubs = source.search(spec)
     assert fetcher.calls == [search_url(1), search_url(2)]
-    assert {s.municipality for s in stubs} == {"Almería", "Roquetas de Mar", "Mojácar"}
+    assert {s.municipality for s in stubs} == {
+        "Almería",
+        "Roquetas de Mar",
+    }  # Mojácar is past the distance limit
     assert all(s.source_id for s in stubs)
 
     empty = FakeFetcher({})
@@ -140,7 +143,7 @@ class StatusFetcher:
 
 
 def test_404_after_first_page_ends_pagination(spec: SearchSpec) -> None:
-    assert len(EnalquilerSource(StatusFetcher(404)).search(spec)) == 13  # type: ignore[arg-type]
+    assert len(EnalquilerSource(StatusFetcher(404)).search(spec)) == 12  # type: ignore[arg-type]
 
 
 def test_other_http_errors_propagate(spec: SearchSpec) -> None:

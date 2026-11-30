@@ -122,8 +122,8 @@ export const SOURCE_LABELS: Record<string, string> = {
 
 export const AREA_LABELS: Record<string, string> = {
   almeria_city: "Almería",
-  west_coast: "Poniente",
-  east_coast: "Levante",
+  west_coast: "Roquetas",
+  east_coast: "Cabo de Gata",
 };
 
 const DAY_MS = 86_400_000;
@@ -413,8 +413,8 @@ export const QUICK_CHIPS: QuickChip[] = [
   { id: "feature:pets", label: "animais" },
   { id: "feature:ac", label: "ar cond." },
   { id: "area:almeria_city", label: "Almería" },
-  { id: "area:west_coast", label: "Poniente" },
-  { id: "area:east_coast", label: "Levante" },
+  { id: "area:west_coast", label: "Roquetas" },
+  { id: "area:east_coast", label: "Cabo de Gata" },
 ];
 
 export function chipOn(f: Filters, id: string): boolean {
@@ -465,6 +465,7 @@ export interface SearchSummary {
     must_have: string;
     excludes: string[];
     commute?: { lat: number; lng: number } | null;
+    max_km?: number | null;
   };
   counts: { seen: number; matching: number; discarded: Record<string, number> };
   updated_at: string;
@@ -479,6 +480,7 @@ const MUST_HAVE_LABELS: Record<string, string> = {
 export const DISCARD_LABELS: Record<string, string> = {
   short_term: "temporada ou curso escolar",
   price: "acima do preço",
+  far: "longe do trabalho",
   must_have: "sem elevador nem ar cond.",
   room_share: "quartos partilhados",
   bedrooms: "poucos quartos",
@@ -497,6 +499,7 @@ export function criteriaLine(s: SearchSummary): string {
     `${c.min_bedrooms}+ quartos`,
     MUST_HAVE_LABELS[c.must_have] ?? c.must_have,
     c.areas.join(", "),
+    c.max_km ? `até ${c.max_km} km do trabalho` : "",
     excludes ? `sem ${excludes}` : "",
   ]
     .filter(Boolean)

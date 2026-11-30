@@ -13,7 +13,7 @@ from scraper.config import load_spec
 from scraper.dedupe import regroup
 from scraper.geo import commute_point
 from scraper.notify import Telegram, notify
-from scraper.pipeline import RunOutcome, run_source
+from scraper.pipeline import RunOutcome, refilter, run_source
 from scraper.sources import select
 from scraper.store import JsonStore, Store, SupabaseStore
 from scraper.summary import build_summary
@@ -61,10 +61,14 @@ def main(argv: list[str] | None = None) -> int:
     else:
         store = SupabaseStore.from_env()
 
+    point = commute_point(spec.commute.address)
+    if point is None and spec.commute.max_km is not None:
+        print("work location unknown: distance rule keeps yesterday's verdicts", file=sys.stderr)
+
     outcomes: list[RunOutcome] = []
     for source in select(args.sources):
         kwargs = {"max_details": args.max_details} if args.max_details is not None else {}
-        outcome = run_source(source, spec, store, **kwargs)
+        outcome = run_source(source, spec, store, work=point, **kwargs)
         outcomes.append(outcome)
         r = outcome.run
         print(
@@ -73,18 +77,21 @@ def main(argv: list[str] | None = None) -> int:
             + (f" error={r.error}" if r.error else "")
         )
 
+    hidden = refilter(store, spec, point)
+    print(f"refilter     hidden={len(hidden)}")
     regrouping = regroup(store.active_listings())
     if regrouping.changed:
         store.upsert(regrouping.changed)
         store.move_reactions(regrouping.moves)
     print(f"regroup      merged={len(regrouping.moves)} cards")
-    point = commute_point(spec.commute.address)
     store.save_summary(build_summary(spec, store.current_reasons(), datetime.now(UTC), point))
 
     should_notify = args.notify if args.notify is not None else not args.dry_run
     if should_notify:
         include_nudges = args.sources in ("cloud", "all")
-        sent = notify(outcomes, store, Telegram.from_env(), include_nudges=include_nudges)
+        sent = notify(
+            outcomes, store, Telegram.from_env(), include_nudges=include_nudges, work=point
+        )
         print(f"telegram     sent={sent}")
 
     return 0 if all(o.run.status == "ok" for o in outcomes) else 1

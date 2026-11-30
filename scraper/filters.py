@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 from scraper.config import SearchSpec
+from scraper.geo import Point, distance_km, point_of
 from scraper.models import Listing
 
 
@@ -24,6 +25,20 @@ def phrase_hit(listing: Listing, phrases: list[str]) -> str | None:
     return None
 
 
+def distance_reason(listing: Listing, spec: SearchSpec, work: Point | None) -> str | None:
+    limit = spec.commute.max_km
+    if limit is None:
+        return None
+    if work is None:  # can't measure today: keep yesterday's verdict
+        previous = listing.rejected_reason
+        return previous if previous and previous.startswith(TOO_FAR) else None
+    here = point_of(listing.lat, listing.lng)
+    if here is None:  # no pin: give it the benefit of the doubt
+        return None
+    km = distance_km(work, here)
+    return f"{TOO_FAR}: {km:.1f} km > {limit:g}" if km > limit else None
+
+
 def must_have_ok(listing: Listing, spec: SearchSpec) -> bool:
     f = listing.features
     has_lift, has_ac = "elevator" in f, "ac" in f
@@ -39,13 +54,24 @@ def must_have_ok(listing: Listing, spec: SearchSpec) -> bool:
     return has_ac and (has_lift or not needs_lift)
 
 
-def rejection_reason(listing: Listing, spec: SearchSpec) -> str | None:
+TOO_FAR = "too far"
+
+
+def rejection_reason(listing: Listing, spec: SearchSpec, work: Point | None = None) -> str | None:
+    """`work` is the commute point; without it the distance rule can't be judged.
+
+    In that case a listing already rejected for distance stays rejected, so one failed
+    geocode can't bring dozens of far-away flats back as "new".
+    """
     if listing.price_eur > spec.max_price_eur:
         return f"price {listing.price_eur} > {spec.max_price_eur}"
     if listing.bedrooms is not None and listing.bedrooms < spec.min_bedrooms:
         return f"bedrooms {listing.bedrooms} < {spec.min_bedrooms}"
     if listing.property_type is not None and listing.property_type not in spec.property_types:
         return f"type {listing.property_type}"
+    far = distance_reason(listing, spec, work)
+    if far:
+        return far
     if listing.is_temporary:
         return "short-term: portal flag"
     hit = phrase_hit(listing, spec.short_term_blocklist)

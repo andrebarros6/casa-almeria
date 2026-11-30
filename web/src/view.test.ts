@@ -164,7 +164,7 @@ describe("page parts", () => {
     expect([...el.querySelectorAll('[aria-pressed="true"]')].map((c) => c.textContent)).toEqual([
       "≤ 900 €",
       "ar cond.",
-      "Poniente",
+      "Roquetas",
     ]);
     expect(el.querySelector("[data-action=open-filters]")?.textContent).toBe("Filtros (+2)");
     expect(el.querySelector("[data-action=clear-filters]")?.textContent).toBe("Limpar");
