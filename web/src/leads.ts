@@ -253,9 +253,24 @@ export function isUrgent(row: Row, now: Date): boolean {
 
 // --- contacting ---------------------------------------------------------------
 
-/** The message both of you send, in Spanish (portals and agents are Spanish). */
-export function contactMessage(card: Card, names: string[]): string {
+/**
+ * The message both of you send, in Spanish (portals and agents are Spanish).
+ * `template` is your own text, kept in Supabase (settings.contact_template) because the repo is
+ * public. In it, {piso} becomes "este piso"/"esta casa", {vivienda} "el piso"/"la casa",
+ * {precio} the rent and {link} the listing URL. Without it, a short generic message.
+ */
+export function contactMessage(card: Card, names: string[], template?: string | null): string {
   const l = card.main;
+  const house = l.property_type === "house";
+  if (template?.trim()) {
+    const values: Record<string, string> = {
+      piso: house ? "esta casa" : "este piso",
+      vivienda: house ? "la casa" : "el piso",
+      precio: formatPrice(l.price_eur),
+      link: l.url,
+    };
+    return template.trim().replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
+  }
   const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names.at(-1)}` : (names[0] ?? "");
   const kind = l.property_type === "house" ? "la casa" : "el piso";
   const where = place(l) ? ` en ${place(l)}` : "";

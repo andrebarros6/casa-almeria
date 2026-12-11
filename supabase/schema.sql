@@ -177,3 +177,19 @@ create policy "allowed all lead events" on lead_events for all to authenticated
 drop policy if exists "allowed all documents" on documents;
 create policy "allowed all documents" on documents for all to authenticated
   using (is_allowed()) with check (is_allowed());
+
+-- ---------------------------------------------------------------------------
+
+-- Personal text that must not live in the public repo (e.g. key 'contact_template': the message
+-- sent to landlords; {piso}, {vivienda}, {precio} and {link} are filled in per listing).
+create table if not exists settings (
+  key text primary key,
+  value text not null
+);
+grant all on settings to service_role;
+grant select, insert, update, delete on settings to authenticated;
+revoke all on settings from anon;
+alter table settings enable row level security;
+drop policy if exists "allowed all settings" on settings;
+create policy "allowed all settings" on settings for all to authenticated
+  using (is_allowed()) with check (is_allowed());

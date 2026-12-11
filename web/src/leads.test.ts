@@ -167,6 +167,17 @@ describe("contact message", () => {
     expect(contactMessage(house!, ["A"])).toContain("somos A. Estamos interesados en la casa de 850 € (");
   });
 
+  it("uses your own template when there is one", () => {
+    const tpl = "  Hola. Nos ha gustado {piso} ({link}). ¿Los muebles se quedarían en {vivienda}? {precio} {otro}\n";
+    expect(contactMessage(card!, ["A"], tpl)).toBe(
+      "Hola. Nos ha gustado este piso (https://www.pisos.com/x/). ¿Los muebles se quedarían en el piso? 850 € {otro}",
+    );
+    const [house] = buildCards([listing({ property_type: "house" })], []);
+    expect(contactMessage(house!, ["A"], "{piso}, {vivienda}")).toBe("esta casa, la casa");
+    expect(contactMessage(card!, ["A"], "  ")).toContain("somos A.");
+    expect(contactMessage(card!, ["A"], null)).toContain("somos A.");
+  });
+
   it("finds an email in the listing text and builds a mailto link", () => {
     expect(findEmail(card!)).toBe("agencia.sol@example.es");
     expect(findEmail(buildCards([listing()], [])[0]!)).toBeNull();

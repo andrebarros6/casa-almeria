@@ -14,6 +14,8 @@ export interface Snapshot {
   leads: Lead[];
   events: LeadEvent[];
   documents: DocItem[];
+  /** Your own contact message (settings.contact_template), or null for the built-in one. */
+  contactTemplate: string | null;
 }
 
 export interface LeadUpdate {
@@ -101,7 +103,7 @@ class SupabaseBackend implements Backend {
 
   async load(): Promise<Snapshot> {
     const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
-    const [listings, reactions, runs, people, summary, leads, events, documents] = await Promise.all([
+    const [listings, reactions, runs, people, summary, leads, events, documents, template] = await Promise.all([
       this.db.from("listings").select("*").eq("gone", false).is("rejected_reason", null),
       this.db.from("reactions").select("*"),
       this.db
@@ -113,10 +115,13 @@ class SupabaseBackend implements Backend {
       this.db.from("leads").select("*"),
       this.db.from("lead_events").select("group_id,user_email,kind,body,at").order("at"),
       this.db.from("documents").select("*"),
+      this.db.from("settings").select("value").eq("key", "contact_template").maybeSingle(),
     ]);
     for (const res of [listings, reactions, runs, people, summary, leads, events, documents]) {
       if (res.error) throw res.error;
     }
+    // Optional: a missing settings table (schema not re-run yet) just means the built-in message.
+    const contactTemplate = template.error ? null : ((template.data?.value as string | undefined) ?? null);
     this.leads = new Map(((leads.data ?? []) as Lead[]).map((l) => [l.group_id, l]));
     return {
       listings: (listings.data ?? []) as Listing[],
@@ -131,6 +136,7 @@ class SupabaseBackend implements Backend {
       leads: [...this.leads.values()],
       events: (events.data ?? []) as LeadEvent[],
       documents: (documents.data ?? []) as DocItem[],
+      contactTemplate,
     };
   }
 
@@ -219,6 +225,7 @@ class PreviewBackend implements Backend {
       leads: readLocal<Lead>(KEYS.leads),
       events: readLocal<LeadEvent>(KEYS.events),
       documents: readLocal<DocItem>(KEYS.documents),
+      contactTemplate: null,
     };
   }
 

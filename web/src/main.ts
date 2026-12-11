@@ -357,7 +357,7 @@ async function setStage(card: Card, update: LeadUpdate | null, note?: string): P
 }
 
 function openContact(card: Card): void {
-  sheet().innerHTML = contactSheetHtml(card, contactMessage(card, senderNames()), findEmail(card));
+  sheet().innerHTML = contactSheetHtml(card, contactMessage(card, senderNames(), state.snapshot?.contactTemplate), findEmail(card));
   sheet().showModal();
 }
 

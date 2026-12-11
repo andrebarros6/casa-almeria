@@ -86,6 +86,12 @@ cd web ; npm install ; npm run dev
 2. Supabase → **Authentication → URL Configuration**: set Site URL to `https://<github-user>.github.io/<repo>/` and add it to Redirect URLs.
 3. GitHub secrets: add `SUPABASE_ANON_KEY` (Project Settings → API → `anon` key; safe to publish because row-level security restricts it).
 4. GitHub → **Settings → Pages → Source: GitHub Actions**. Pushing to `main` builds and deploys.
+5. Optional: your own message for "Contactar". It's personal, so it lives in Supabase, not in the repo. In the SQL editor:
+   ```sql
+   insert into settings (key, value) values ('contact_template', $msg$Hola, ... {piso} ({link}) ...$msg$)
+   on conflict (key) do update set value = excluded.value;
+   ```
+   `{piso}` becomes "este piso"/"esta casa", `{vivienda}` "el piso"/"la casa", `{precio}` the rent and `{link}` the listing. Without it, the page uses a short generic message.
 
 Run the web checks from `E:\` with an uppercase drive letter. On Windows, Vitest breaks if the drive letter's case doesn't match.
 ```powershell
